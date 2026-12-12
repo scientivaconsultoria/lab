@@ -135,6 +135,8 @@ const cliN=()=>{const m={};(S.vend||[]).forEach(v=>{const k=v.cli.trim().toLower
 const cliLote=cod=>[...new Set((S.vend||[]).filter(v=>cod&&v.lote==cod).map(v=>v.cli))];
 const wpp=t=>{let d=String(t||'').replace(/\D/g,'');if(d.length<10)return '';if(!d.startsWith('55'))d='55'+d;return 'https://wa.me/'+d};
 function rastro(cod){const l=(S.vend||[]).filter(v=>v.lote==cod).sort((a,b)=>a.data<b.data?1:-1);return l.length?l.map(v=>`<div class="c"><b>${E(v.cli)}</b><br><small>${fd(v.data)} · ${v.q} un${v.ct?' · '+E(v.ct):''}</small></div>`).join(''):'<p class="m">Nenhuma venda registrada para este lote.</p>'}
+const vendQ=o=>(S.vend||[]).filter(v=>v.lote==o.cod).reduce((a,v)=>a+v.q,0);
+function vLote(id){const o=S.ops.find(x=>x.id==id),h=document.getElementById('vh'),p=document.getElementById('vp');if(!o){h.textContent='';return}h.textContent=o.un?'Disponível neste lote: '+Math.max(0,o.un-vendQ(o))+' de '+o.un+' un'+(o.pv?' · preço sugerido '+fm(o.pv):''):'';if(o.pv&&(!p.value||p.dataset.auto)){p.value=String(o.pv).replace('.',',');p.dataset.auto='1'}}
 function vVen(){S.vend=S.vend||[];const hoje=iso(today()),mes=hoje.slice(0,7),vm=S.vend.filter(v=>v.data.slice(0,7)==mes),tm=vm.reduce((a,v)=>a+v.q*v.pu,0),tt=S.vend.reduce((a,v)=>a+v.q*v.pu,0),cl=cliN(),pl=n=>n+(n==1?' venda':' vendas');
 return `<h2>Vendas e clientes</h2>
 <div class="c"><b>Neste mês</b><div style="font-size:26px;font-weight:700;color:var(--ac);margin:2px 0">${fm(tm)}</div><small>${pl(vm.length)} · total geral ${fm(tt)} em ${pl(S.vend.length)}</small></div>
@@ -142,9 +144,9 @@ return `<h2>Vendas e clientes</h2>
 <div class="r"><label>Data<input id="vd" type="date" value="${hoje}"></label><label>Cliente<input id="vc" list="clis" autocomplete="off"></label></div>
 <datalist id="clis">${cl.map(c=>`<option value="${E(c.nome)}">`).join('')}</datalist>
 <label>WhatsApp ou contato (opcional)<input id="vt" inputmode="tel"></label>
-<label>Lote produzido<select id="vl"><option value="">(sem lote)</option>${S.ops.map(o=>`<option value="${o.id}">${E(o.cod)} · ${E(o.nome)}</option>`).join('')}</select></label>
-<label>Produto (se não escolheu o lote)<input id="vpn"></label>
-<div class="r"><label>Quantidade (un)<input id="vq" inputmode="numeric" value="1"></label><label>Preço unitário (R$)<input id="vp" inputmode="decimal"></label></div>
+<label>Lote produzido<select id="vl" onchange="vLote(this.value)"><option value="">(sem lote)</option>${S.ops.map(o=>`<option value="${o.id}">${E(o.cod)} · ${E(o.nome)}</option>`).join('')}</select></label>
+<div id="vh" class="fine" style="margin:-2px 0 6px"></div><label>Produto (se não escolheu o lote)<input id="vpn"></label>
+<div class="r"><label>Quantidade (un)<input id="vq" inputmode="numeric" value="1"></label><label>Preço unitário (R$)<input id="vp" inputmode="decimal" oninput="this.dataset.auto=''"></label></div>
 <label>Pagamento<select id="vg"><option>Pix</option><option>Dinheiro</option><option>Cartão</option><option>Outro</option></select></label>
 <div id="vm" class="bad"></div><button data-a="av">Salvar venda</button></details></div>
 <h3>Clientes (${cl.length})</h3>
@@ -252,7 +254,8 @@ df:d=>{if(confirm('Excluir esta fórmula?')){S.formulas=S.formulas.filter(x=>x.i
 gop:()=>{const f=S.cur;if(!f.nome){alert('Dê um nome à fórmula.');return}const m=Math.min(12,Math.max(1,Math.round(f.meses)||12)),fab=today(),val=new Date(fab);val.setMonth(val.getMonth()+m);
 const cod='L'+iso(fab).replace(/-/g,'').slice(2)+'-'+z(S.ops.filter(o=>o.fab==iso(fab)).length+1);
 const qv=qspP(f);const fases=f.fases.map(p=>({nome:p.nome,itens:p.itens.map(t=>t.q?Object.assign({},t,{p:qv}):t).filter(t=>t.n&&t.p>0).map(t=>({n:t.n,p:t.p,g:t.p*f.lote/100,q:!!t.q}))}));
-const o={id:uid(),nome:f.nome,lote:f.lote,un:f.un,cod,fab:iso(fab),val:iso(val),meses:m,preparo:f.preparo,fases,baixa:false};S.ops.unshift(o);op=o.id;save();tab='op';render()},
+let cmP=0;f.fases.forEach(p=>p.itens.forEach(t=>{const pp=t.q?qv:t.p;if(t.n&&pp>0)cmP+=pp*f.lote/100*(t.c||0)}));const cuP=cmP/(f.un||1)+(f.emb||0)+(f.rot||0)+(f.mo||0),pvP=cuP>0?Math.round(cuP*(1+(f.mg??100)/100)*100)/100:0;
+const o={id:uid(),nome:f.nome,lote:f.lote,un:f.un,cod,fab:iso(fab),val:iso(val),meses:m,preparo:f.preparo,fases,baixa:false,pv:pvP};S.ops.unshift(o);op=o.id;save();tab='op';render()},
 vo:d=>{op=d.id;render()},pr:()=>{document.body.classList.toggle('lbl',tab=='rot');window.print()},rotg:d=>{rop=d.id;tab='rot';render()},
 nr:()=>{const o=S.ops.find(x=>x.id==$('#rl').value),x={id:uid(),data:$('#rd').value||iso(today()),cli:$('#rc').value.trim(),opid:o?o.id:'',lote:o?o.cod:'',prod:o?o.nome:'',tipo:$('#rt').value,desc:$('#rx').value.trim(),med:$('#rm').value,medd:$('#rmd').value.trim(),fim:''};if(!x.desc){alert('Descreva o que a pessoa contou.');return}S.recl=S.recl||[];S.recl.push(x);save();render()},
 vop:d=>{op=d.id;tab='op';render()},
@@ -272,7 +275,7 @@ nsub:()=>{const x={n:$('#sn').value.trim(),i:$('#si').value.trim(),c:$('#sc').va
 am:()=>{const n=$('#mn').value.trim(),q=n2($('#mq').value);if(!n||q<=0){alert('Informe a matéria-prima e o mínimo em gramas.');return}S.min=S.min||[];const e=S.min.find(x=>x.nome.toLowerCase()==n.toLowerCase());if(e)e.min=q;else S.min.push({id:uid(),nome:n,min:q});save();render();toast('Mínimo salvo ✓')},
 dm:d=>{S.min=(S.min||[]).filter(x=>x.id!=d.id);save();render()},
 cpl:()=>{const t='Lista de compras · Lab Scientiva\n'+falt().map(m=>'- '+m.nome+': comprar '+g(m.min-m.tem)).join('\n');if(navigator.clipboard)navigator.clipboard.writeText(t).then(()=>toast('Lista copiada ✓'),()=>prompt('Copie a lista:',t));else prompt('Copie a lista:',t)},
-av:()=>{const m=$('#vm'),q=Math.max(0,parseInt($('#vq').value)||0),pu=n2($('#vp').value),c=$('#vc').value.trim(),o=S.ops.find(x=>x.id==$('#vl').value),p=o?o.nome:$('#vpn').value.trim();if(!c){m.textContent='Informe o nome do cliente.';return}if(!p){m.textContent='Escolha o lote ou escreva o produto.';return}if(!q){m.textContent='Informe a quantidade.';return}if(!(pu>0)){m.textContent='Informe o preço unitário.';return}S.vend=S.vend||[];S.vend.push({id:uid(),data:$('#vd').value||iso(today()),cli:c,ct:$('#vt').value.trim(),lote:o?o.cod:'',prod:p,q,pu,pg:$('#vg').value});save();render();toast('Venda registrada ✓')},
+av:()=>{const m=$('#vm'),q=Math.max(0,parseInt($('#vq').value)||0),pu=n2($('#vp').value),c=$('#vc').value.trim(),o=S.ops.find(x=>x.id==$('#vl').value),p=o?o.nome:$('#vpn').value.trim();if(!c){m.textContent='Informe o nome do cliente.';return}if(!p){m.textContent='Escolha o lote ou escreva o produto.';return}if(!q){m.textContent='Informe a quantidade.';return}if(!(pu>0)){m.textContent='Informe o preço unitário.';return}if(o&&o.un&&q>o.un-vendQ(o)&&!confirm('Esta quantidade passa do que foi produzido neste lote (disponível: '+Math.max(0,o.un-vendQ(o))+' un). Registrar mesmo assim?'))return;S.vend=S.vend||[];S.vend.push({id:uid(),data:$('#vd').value||iso(today()),cli:c,ct:$('#vt').value.trim(),lote:o?o.cod:'',prod:p,q,pu,pg:$('#vg').value});save();render();toast('Venda registrada ✓')},
 dv:d=>{if(confirm('Excluir esta venda?')){S.vend=(S.vend||[]).filter(x=>x.id!=d.id);save();render()}},
 ex:()=>{S.lastBk=iso(today());save();dl('backup-lab-scientiva-'+iso(today())+'.json',JSON.stringify(S),'application/json');render();toast('Backup baixado ✓')},
 clr:()=>{if(confirm('Apagar TODOS os dados deste aparelho?')){S={user:[],formulas:[],estoque:[],ops:[],cur:newF()};save();render()}}};
